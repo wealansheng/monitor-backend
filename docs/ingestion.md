@@ -13,19 +13,19 @@
 
 现有本机实例使用 Redis DB **5**。连接凭据填写在被 Git 忽略的 .env，.env.example 只提供变量清单。逻辑 DB 和键前缀隔离数据名称，不隔离 Redis 实例内存。`deploy/init.sh` 默认给 Redis 设置密码（留空时先复用 .env，再交互询问或随机生成并打印），安装完成后要把同一个密码写入 .env 的 `REDIS_PASSWORD`，否则后端启动即认证失败。
 
-| 变量 | 默认值 | 含义 |
-| --- | --- | --- |
-| REDIS_HOST / REDIS_PORT | 127.0.0.1 / 6379 | 共享 Redis 地址 |
-| REDIS_PASSWORD | 空 | 按现有实例填写 |
-| REDIS_DB | 5 | 逻辑数据库，0–15 |
-| REDIS_KEY_PREFIX | monitor:<MYSQL_DATABASE> | 本部署独立前缀，各实例应一致 |
-| MONITOR_BUFFER_MAX_ITEMS | 10000 | 待处理和在途的总条数上限 |
-| MONITOR_BUFFER_MAX_BYTES | 67108864 | 待处理和在途的序列化 UTF-8 字节预算，64 MiB |
-| MONITOR_BATCH_SIZE | 500 | 每批最多条数，1–800 |
-| MONITOR_BATCH_MAX_BYTES | 2097152 | 每批载荷预算，2 MiB |
-| MONITOR_FLUSH_INTERVAL_MS | 1000 | 小流量刷新间隔，100–60000 毫秒 |
-| MONITOR_RETENTION_DAYS | 14 | 四类数据统一保留天数，1–365 |
-| MYSQL_POOL_SIZE | 10 | 共享 TypeORM 连接池大小，1–100 |
+| 变量                      | 默认值                   | 含义                                        |
+| ------------------------- | ------------------------ | ------------------------------------------- |
+| REDIS_HOST / REDIS_PORT   | 127.0.0.1 / 6379         | 共享 Redis 地址                             |
+| REDIS_PASSWORD            | 空                       | 按现有实例填写                              |
+| REDIS_DB                  | 5                        | 逻辑数据库，0–15                            |
+| REDIS_KEY_PREFIX          | monitor:<MYSQL_DATABASE> | 本部署独立前缀，各实例应一致                |
+| MONITOR_BUFFER_MAX_ITEMS  | 10000                    | 待处理和在途的总条数上限                    |
+| MONITOR_BUFFER_MAX_BYTES  | 67108864                 | 待处理和在途的序列化 UTF-8 字节预算，64 MiB |
+| MONITOR_BATCH_SIZE        | 500                      | 每批最多条数，1–800                         |
+| MONITOR_BATCH_MAX_BYTES   | 2097152                  | 每批载荷预算，2 MiB                         |
+| MONITOR_FLUSH_INTERVAL_MS | 1000                     | 小流量刷新间隔，100–60000 毫秒              |
+| MONITOR_RETENTION_DAYS    | 14                       | 四类数据统一保留天数，1–365                 |
+| MYSQL_POOL_SIZE           | 10                       | 共享 TypeORM 连接池大小，1–100              |
 
 单个合法大元素超过批次字节预算时独立消费，仍须满足缓冲总预算和 HTTP 请求上限。一个 HTTP 批量请求展开为多个缓冲元素，普通事件和 Replay 共用预算，过载时按进入缓冲的顺序淘汰最旧待处理元素。在途数据不被覆盖；单次请求无法容纳时返回失败。字节预算统计载荷，不包含 Redis 键、List 和 Bull 元数据开销，需要为共享实例留出余量。
 
@@ -48,7 +48,6 @@
 GET /api/v1/dashboard/ingestion 使用现有 MONITOR_DASHBOARD_TOKEN 鉴权，返回 Cache-Control: no-store。未配置令牌时 404，令牌错误 401，Redis 不可用 503。
 
 字段包括 depth、inflight、bytes、oldestAgeMs、failures、nextRetryAt、enqueued、written、droppedOverflow、droppedInvalid、droppedExpired、retries、lastFlushAt。bytes 是载荷预算占用；written 是确认完成的有效消息数，Replay 相同分片重试也会计入消息数，不代表新增物理行数。
-
 
 ## 立即入库
 

@@ -17,20 +17,20 @@
 module.exports = {
   apps: [
     {
-      name: 'monitor-backend',
-      cwd: '/opt/monitor-backend',
+      name: "monitor-backend",
+      cwd: "/opt/monitor-backend",
       // 用绝对路径，避免不同 PM2 版本对 script 相对路径解析不一致。
-      script: '/opt/monitor-backend/dist/main.js',
-      interpreter: 'node',
+      script: "/opt/monitor-backend/dist/main.js",
+      interpreter: "node",
       instances: 1,
-      exec_mode: 'fork',
+      exec_mode: "fork",
       autorestart: true,
       watch: false,
       source_map_support: true,
       // 单进程内存上限：超过即重启，防止小内存机器被 OOM Killer 直接杀掉。
-      max_memory_restart: '450M',
+      max_memory_restart: "450M",
       // 启动即崩溃时按指数退避重启，最多 15 次后停在 errored 状态。
-      min_uptime: '20s',
+      min_uptime: "20s",
       max_restarts: 15,
       exp_backoff_restart_delay: 100,
       // 优雅关闭窗口：给 app.close() 关闭 HTTP、刷新缓冲、断开队列的时间。
@@ -39,7 +39,7 @@ module.exports = {
       merge_logs: true,
       env: {
         // 生产模式：关闭 Nest 的调试输出，日志交给 PM2 收集。
-        NODE_ENV: 'production',
+        NODE_ENV: "production",
         // 如需固定时区再取消下一行；MySQL 侧连接固定 timezone:'Z'（UTC），
         // 只有应用内按本地时间聚合的逻辑会受此变量影响。
         // TZ: 'Asia/Shanghai',

@@ -1,6 +1,6 @@
 /** 校验错误整理工具：按稳定顺序输出字段错误及批量下标。 */
-import { BadRequestException } from '@nestjs/common';
-import { ValidationError } from 'class-validator';
+import { BadRequestException } from "@nestjs/common";
+import { ValidationError } from "class-validator";
 
 /** 字段校验失败时输出的有序错误消息。 */
 export interface ValidationMessage {
@@ -49,26 +49,30 @@ export function orderValidationMessages(
 
   return flattenValidationErrors(errors)
     .map((item, index) => ({ ...item, index }))
-    .sort((a, b) => rankOf(a.property) - rankOf(b.property) || a.index - b.index)
+    .sort(
+      (a, b) => rankOf(a.property) - rankOf(b.property) || a.index - b.index,
+    )
     .map((item) => item.message);
 }
 
 /** 查询参数相关 DTO 的字段优先级，与旧实现逐项校验的顺序一致。 */
 export const QUERY_FIELD_PRECEDENCE = [
-  'app_id',
-  'event_id',
-  'hours',
-  'event_type',
-  'keyword',
-  'limit',
-  'offset',
+  "app_id",
+  "event_id",
+  "hours",
+  "event_type",
+  "keyword",
+  "limit",
+  "offset",
 ] as const;
 
 /**
  * 全局 ValidationPipe 的错误出口：只返回按优先级排序后的第一条消息，
  * 与旧实现“遇到第一个非法参数就报错”的响应体保持一致。
  */
-export function validationExceptionFactory(errors: ValidationError[]): BadRequestException {
+export function validationExceptionFactory(
+  errors: ValidationError[],
+): BadRequestException {
   const [message] = orderValidationMessages(errors, QUERY_FIELD_PRECEDENCE);
-  return new BadRequestException(message ?? 'Bad Request');
+  return new BadRequestException(message ?? "Bad Request");
 }

@@ -6,12 +6,12 @@
 
 ## 表与字段
 
-| 事件 | 默认表 | 保留期 |
-| --- | --- | --- |
-| performance / request / resource | frontend_performance | 14 天 |
-| error / stability | frontend_error | 14 天 |
-| behavior | frontend_behavior | 14 天 |
-| Replay 分片 | event_record | 14 天 |
+| 事件                             | 默认表               | 保留期 |
+| -------------------------------- | -------------------- | ------ |
+| performance / request / resource | frontend_performance | 14 天  |
+| error / stability                | frontend_error       | 14 天  |
+| behavior                         | frontend_behavior    | 14 天  |
+| Replay 分片                      | event_record         | 14 天  |
 
 配置使用 MYSQL_DATABASE、MYSQL_PERFORMANCE_TABLE、MYSQL_ERROR_TABLE、MYSQL_BEHAVIOR_TABLE、MYSQL_RECORD_TABLE。库表名必须是最多 64 字符的普通标识符，四个表名不能重复，也不能使用迁移表 monitor_migrations；初始化后不要直接修改表名，重命名应通过新的 migration 完成。
 
@@ -23,20 +23,20 @@
 - 错误表保存错误、稳定性、堆栈、源码定位上下文和聚类信息。
 - 行为表保存动作、路由、目标元素和业务属性。
 
-| 数据 | MySQL 类型及接口行为 |
-| --- | --- |
-| 内部 id | BIGINT UNSIGNED AUTO_INCREMENT；普通表组合主键为 (id, timestamp)，不对外返回 |
-| 内部 ingest_id | 普通表 CHAR(36)，唯一键 (ingest_id, timestamp)，不对外返回 |
-| event_id / record_id | CHAR(36)，UUID 查询归一化为小写 |
-| timestamp / send_time / started_at / ended_at | BIGINT UNSIGNED，接口返回数字 |
-| 耗时、指标与采样率 | DOUBLE，保留小数 |
-| received_at | DATETIME(3)，使用 UTC |
-| 字符串、URL、堆栈与请求/响应正文 | LONGTEXT，避免增加协议长度限制 |
-| stack_frames / breadcrumbs | JSON 字符串，默认 '[]' |
-| props / extra / properties | JSON 字符串，默认 '{}' |
-| tags | JSON 对象，默认 {}，接口仍返回对象 |
-| success / cached | TINYINT，接口返回 0 / 1 |
-| fingerprint_hash | CHAR(64)，SHA-256 十六进制字符串 |
+| 数据                                          | MySQL 类型及接口行为                                                         |
+| --------------------------------------------- | ---------------------------------------------------------------------------- |
+| 内部 id                                       | BIGINT UNSIGNED AUTO_INCREMENT；普通表组合主键为 (id, timestamp)，不对外返回 |
+| 内部 ingest_id                                | 普通表 CHAR(36)，唯一键 (ingest_id, timestamp)，不对外返回                   |
+| event_id / record_id                          | CHAR(36)，UUID 查询归一化为小写                                              |
+| timestamp / send_time / started_at / ended_at | BIGINT UNSIGNED，接口返回数字                                                |
+| 耗时、指标与采样率                            | DOUBLE，保留小数                                                             |
+| received_at                                   | DATETIME(3)，使用 UTC                                                        |
+| 字符串、URL、堆栈与请求/响应正文              | LONGTEXT，避免增加协议长度限制                                               |
+| stack_frames / breadcrumbs                    | JSON 字符串，默认 '[]'                                                       |
+| props / extra / properties                    | JSON 字符串，默认 '{}'                                                       |
+| tags                                          | JSON 对象，默认 {}，接口仍返回对象                                           |
+| success / cached                              | TINYINT，接口返回 0 / 1                                                      |
+| fingerprint_hash                              | CHAR(64)，SHA-256 十六进制字符串                                             |
 
 普通事件每次接收生成新的 ingest_id，相同缓冲消息重试使用同一 ingest_id；客户端再次上报相同 event_id 仍作为新接收保存。错误指纹优先使用非空 fingerprint，否则计算 error_type、name、message、filename 用竖线拼接后的 SHA-256。聚类规则不变，哈希值与旧 ClickHouse 不同；本次不迁移旧数据。MySQL 不保存旧 ClickHouse 的 event_time/event_date 物化列，时间筛选和清理直接使用毫秒列。
 

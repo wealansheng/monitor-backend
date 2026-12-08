@@ -1,20 +1,30 @@
 /** Source Map 服务：私有文件存储、映射缓存与错误堆栈源码还原。 */
-import * as crypto from 'node:crypto';
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
+import * as crypto from "node:crypto";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
 
-import { AnyMap, originalPositionFor, sourceContentFor } from '@jridgewell/trace-mapping';
-import type { SectionedSourceMapInput, TraceMap } from '@jridgewell/trace-mapping';
+import {
+  AnyMap,
+  originalPositionFor,
+  sourceContentFor,
+} from "@jridgewell/trace-mapping";
+import type {
+  SectionedSourceMapInput,
+  TraceMap,
+} from "@jridgewell/trace-mapping";
 import {
   BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 
-import { UUID_PATTERN } from '../common/validation/patterns';
-import { ErrorEventRow, MonitorRepository } from '../database/monitor.repository';
-import { readStackFrames } from '../monitor/stack-frames';
+import { UUID_PATTERN } from "../common/validation/patterns";
+import {
+  ErrorEventRow,
+  MonitorRepository,
+} from "../database/monitor.repository";
+import { readStackFrames } from "../monitor/stack-frames";
 import {
   artifactForFrame,
   isLocatedFrame,
@@ -25,7 +35,7 @@ import {
   SourceMapIdentity,
   SourceMapKind,
   StackFrame,
-} from './sourcemap.util';
+} from "./sourcemap.util";
 
 /** 内存中同时缓存的 Source Map 数量上限。 */
 const MAX_CACHED_MAPS = 20;
@@ -59,7 +69,7 @@ export interface SymbolicationResult {
   error_type: string;
   message: string;
   stack: string;
-  status: 'unmapped' | 'mapped' | 'partial';
+  status: "unmapped" | "mapped" | "partial";
   reason?: string;
   frames: SymbolicatedFrame[];
 }
@@ -87,31 +97,31 @@ export class SourceMapService {
 
   /** 验证 Source Map 内容并按应用、版本、构建路径写入私有存储。 */
   async upload(input: unknown): Promise<UploadResult> {
-    if (!input || typeof input !== 'object' || Array.isArray(input)) {
-      throw new BadRequestException('JSON body must be an object');
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      throw new BadRequestException("JSON body must be an object");
     }
 
     const payload = input as Record<string, unknown>;
     const { app_id, release, kind } = payload;
 
-    if (typeof app_id !== 'string' || !app_id.trim()) {
-      throw new BadRequestException('app_id is required');
+    if (typeof app_id !== "string" || !app_id.trim()) {
+      throw new BadRequestException("app_id is required");
     }
-    if (typeof release !== 'string' || !release.trim()) {
-      throw new BadRequestException('release is required');
+    if (typeof release !== "string" || !release.trim()) {
+      throw new BadRequestException("release is required");
     }
 
     const artifact = normalizeArtifact(kind, payload.artifact);
     const map = payload.map;
     if (!isVersion3Map(map)) {
-      throw new BadRequestException('map must be a version 3 source map');
+      throw new BadRequestException("map must be a version 3 source map");
     }
 
     try {
       const parsed = new AnyMap(map as unknown as SectionedSourceMapInput);
       originalPositionFor(parsed, { line: 1, column: 0 });
     } catch {
-      throw new BadRequestException('Invalid source map');
+      throw new BadRequestException("Invalid source map");
     }
 
     const identity: SourceMapIdentity = {
@@ -126,25 +136,29 @@ export class SourceMapService {
     await fs.mkdir(this.directory, { recursive: true });
 
     try {
-      const previous = await fs.readFile(filename, 'utf8');
+      const previous = await fs.readFile(filename, "utf8");
       if (previous !== content) {
-        throw new ConflictException('Source map already exists for this release and artifact');
+        throw new ConflictException(
+          "Source map already exists for this release and artifact",
+        );
       }
       return { ...identity, created: false };
     } catch (error) {
       // 文件不存在说明是首次上传；其余错误（含上面的 409）继续抛出。
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     }
 
     const temporary = `${filename}.${crypto.randomUUID()}.tmp`;
-    await fs.writeFile(temporary, content, { flag: 'wx', mode: 0o600 });
+    await fs.writeFile(temporary, content, { flag: "wx", mode: 0o600 });
     try {
       await fs.link(temporary, filename);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-      const previous = await fs.readFile(filename, 'utf8');
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      const previous = await fs.readFile(filename, "utf8");
       if (previous !== content) {
-        throw new ConflictException('Source map already exists for this release and artifact');
+        throw new ConflictException(
+          "Source map already exists for this release and artifact",
+        );
       }
       return { ...identity, created: false };
     } finally {
@@ -156,108 +170,190 @@ export class SourceMapService {
   }
 
   /** 读取应用隔离的错误事件，按结构化或原始堆栈匹配映射并返回源码位置。 */
-  async symbolicate(appId: unknown, eventId: unknown): Promise<SymbolicationResult> {
-    if (typeof appId !== 'string' || !appId.trim()) {
-      throw new BadRequestException('app_id is required');
+  async symbolicate(
+    appId: unknown,
+    eventId: unknown,
+  ): Promise<SymbolicationResult> {
+    if (typeof appId !== "string" || !appId.trim()) {
+      throw new BadRequestException("app_id is required");
     }
-    if (typeof eventId !== 'string' || !UUID_PATTERN.test(eventId)) {
-      throw new BadRequestException('eventId must be a UUID');
+    if (typeof eventId !== "string" || !UUID_PATTERN.test(eventId)) {
+      throw new BadRequestException("eventId must be a UUID");
     }
 
     const event = await this.repository.findError(appId, eventId);
     if (!event) {
-      throw new NotFoundException('Error event not found');
+      throw new NotFoundException("Error event not found");
     }
 
-    const lines = typeof event.stack === 'string' ? event.stack.split(/\r?\n/) : [];
-    let frames: StackFrame[] = readStackFrames(event.stack_frames).map((frame) => {
-      const raw = frame.raw || `${frame.filename || ''}:${frame.lineno || ''}:${frame.colno || ''}`;
-      const label = frame.function_name || '';
-      if (!frame.filename || !frame.lineno || !frame.colno) {
-        return { raw, label, status: 'unsupported_frame' };
-      }
-      return { raw, label, filename: frame.filename, lineno: frame.lineno, colno: frame.colno };
-    });
-    if (!frames.length) frames = lines
-      .map(parseFrame)
-      .filter((frame): frame is StackFrame => frame !== null);
+    const lines =
+      typeof event.stack === "string" ? event.stack.split(/\r?\n/) : [];
+    let frames: StackFrame[] = readStackFrames(event.stack_frames).map(
+      (frame) => {
+        const raw =
+          frame.raw ||
+          `${frame.filename || ""}:${frame.lineno || ""}:${frame.colno || ""}`;
+        const label = frame.function_name || "";
+        if (!frame.filename || !frame.lineno || !frame.colno) {
+          return { raw, label, status: "unsupported_frame" };
+        }
+        return {
+          raw,
+          label,
+          filename: frame.filename,
+          lineno: frame.lineno,
+          colno: frame.colno,
+        };
+      },
+    );
+    if (!frames.length)
+      frames = lines
+        .map(parseFrame)
+        .filter((frame): frame is StackFrame => frame !== null);
 
     // window.onerror 只带 filename/lineno/colno，没有堆栈时退化为单帧。
-    if (frames.length === 0 && event.filename && Number.isSafeInteger(event.lineno) && event.lineno > 0
-      && Number.isSafeInteger(event.colno) && event.colno > 0) {
+    if (
+      frames.length === 0 &&
+      event.filename &&
+      Number.isSafeInteger(event.lineno) &&
+      event.lineno > 0 &&
+      Number.isSafeInteger(event.colno) &&
+      event.colno > 0
+    ) {
       frames.push({
         raw: `${event.filename}:${event.lineno}:${event.colno}`,
-        label: '',
+        label: "",
         filename: event.filename,
         lineno: Number(event.lineno),
         colno: Number(event.colno),
       });
     }
 
-    const mappedFrames = await Promise.all(frames.map((frame) => this.mapFrame(frame, event)));
+    const mappedFrames = await Promise.all(
+      frames.map((frame) => this.mapFrame(frame, event)),
+    );
 
-    const mappedCount = mappedFrames.filter((frame) => frame.status === 'mapped').length;
+    const mappedCount = mappedFrames.filter(
+      (frame) => frame.status === "mapped",
+    ).length;
     return {
       event_id: String(event.event_id),
       app_id: event.app_id,
-      release: event.release || '',
+      release: event.release || "",
       error_type: event.error_type,
       message: event.message,
       stack: event.stack,
       status:
-        mappedCount === 0 ? 'unmapped' : mappedCount === mappedFrames.length ? 'mapped' : 'partial',
-      reason: mappedFrames.length === 0 ? 'missing_stack' : undefined,
+        mappedCount === 0
+          ? "unmapped"
+          : mappedCount === mappedFrames.length
+            ? "mapped"
+            : "partial",
+      reason: mappedFrames.length === 0 ? "missing_stack" : undefined,
       frames: mappedFrames,
     };
   }
 
   /** 还原单帧；任何无法还原的情况都保留原始帧作为证据。 */
-  private async mapFrame(frame: StackFrame, event: ErrorEventRow): Promise<SymbolicatedFrame> {
+  private async mapFrame(
+    frame: StackFrame,
+    event: ErrorEventRow,
+  ): Promise<SymbolicatedFrame> {
     if (!isLocatedFrame(frame)) return frame;
 
-    const generated = { filename: frame.filename, line: frame.lineno, column: frame.colno };
+    const generated = {
+      filename: frame.filename,
+      line: frame.lineno,
+      column: frame.colno,
+    };
     if (!event.release) {
-      return { raw: frame.raw, label: frame.label, generated, status: 'missing_release' };
+      return {
+        raw: frame.raw,
+        label: frame.label,
+        generated,
+        status: "missing_release",
+      };
     }
 
     const identity = artifactForFrame(frame, event.page_url);
     if (!identity) {
-      return { raw: frame.raw, label: frame.label, generated, status: 'unsupported_frame' };
+      return {
+        raw: frame.raw,
+        label: frame.label,
+        generated,
+        status: "unsupported_frame",
+      };
     }
 
     let map: TraceMap | null;
     try {
-      map = await this.loadMap({ app_id: event.app_id, release: event.release, ...identity });
+      map = await this.loadMap({
+        app_id: event.app_id,
+        release: event.release,
+        ...identity,
+      });
     } catch {
-      return { raw: frame.raw, label: frame.label, generated, status: 'invalid_map' };
+      return {
+        raw: frame.raw,
+        label: frame.label,
+        generated,
+        status: "invalid_map",
+      };
     }
     if (!map) {
-      return { raw: frame.raw, label: frame.label, generated, status: 'missing_map' };
+      return {
+        raw: frame.raw,
+        label: frame.label,
+        generated,
+        status: "missing_map",
+      };
     }
 
     let original: ReturnType<typeof originalPositionFor>;
     try {
-      original = originalPositionFor(map, { line: frame.lineno, column: frame.colno - 1 });
+      original = originalPositionFor(map, {
+        line: frame.lineno,
+        column: frame.colno - 1,
+      });
     } catch {
-      return { raw: frame.raw, label: frame.label, generated, status: 'invalid_map' };
+      return {
+        raw: frame.raw,
+        label: frame.label,
+        generated,
+        status: "invalid_map",
+      };
     }
-    if (!original.source || original.line === null || original.column === null) {
-      return { raw: frame.raw, label: frame.label, generated, status: 'no_mapping' };
+    if (
+      !original.source ||
+      original.line === null ||
+      original.column === null
+    ) {
+      return {
+        raw: frame.raw,
+        label: frame.label,
+        generated,
+        status: "no_mapping",
+      };
     }
 
     // 只读取映射内嵌的源码内容，不请求外部地址，也不按映射路径读取本地文件。
     const content = sourceContentFor(map, original.source);
-    const sourceLines = typeof content === 'string' ? content.split(/\r?\n/) : [];
+    const sourceLines =
+      typeof content === "string" ? content.split(/\r?\n/) : [];
     const start = Math.max(0, original.line - 6);
-    const context = original.line <= sourceLines.length
-      ? { start_line: start + 1, lines: sourceLines.slice(start, original.line + 5) }
-      : undefined;
+    const context =
+      original.line <= sourceLines.length
+        ? {
+            start_line: start + 1,
+            lines: sourceLines.slice(start, original.line + 5),
+          }
+        : undefined;
 
     return {
       raw: frame.raw,
       label: frame.label,
       generated,
-      status: 'mapped',
+      status: "mapped",
       context,
       original: {
         source: original.source,
@@ -289,9 +385,12 @@ export class SourceMapService {
   private async readMap(key: string): Promise<TraceMap | null> {
     let content: string;
     try {
-      content = await fs.readFile(path.join(this.directory, `${key}.json`), 'utf8');
+      content = await fs.readFile(
+        path.join(this.directory, `${key}.json`),
+        "utf8",
+      );
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
       throw error;
     }
 

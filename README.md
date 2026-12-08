@@ -130,13 +130,13 @@ npm start
 
 录制接口使用独立载荷：
 
-| 方法与路径 | 鉴权 | 用途 |
-| --- | --- | --- |
-| `POST /api/v1/records` | 公开采集入口 | 接收单个录制分片，进入 Redis 后返回录制 ID、片号和片校验值 |
-| `GET /api/v1/dashboard/records` | 管理查询令牌 | 按应用、时间、用户、会话、路由、错误筛选录制 |
-| `GET /api/v1/dashboard/records/:recordId` | 管理查询令牌 | 查询元信息及 complete / incomplete / corrupt 状态 |
-| `GET /api/v1/dashboard/records/:recordId/chunks` | 管理查询令牌 | 分页获取完整录制的编码分片 |
-| `GET /api/v1/dashboard/errors/:eventId/records` | 管理查询令牌 | 按真实错误 UUID 查询保留窗口内关联录制（默认 14 天） |
+| 方法与路径                                       | 鉴权         | 用途                                                       |
+| ------------------------------------------------ | ------------ | ---------------------------------------------------------- |
+| `POST /api/v1/records`                           | 公开采集入口 | 接收单个录制分片，进入 Redis 后返回录制 ID、片号和片校验值 |
+| `GET /api/v1/dashboard/records`                  | 管理查询令牌 | 按应用、时间、用户、会话、路由、错误筛选录制               |
+| `GET /api/v1/dashboard/records/:recordId`        | 管理查询令牌 | 查询元信息及 complete / incomplete / corrupt 状态          |
+| `GET /api/v1/dashboard/records/:recordId/chunks` | 管理查询令牌 | 分页获取完整录制的编码分片                                 |
+| `GET /api/v1/dashboard/errors/:eventId/records`  | 管理查询令牌 | 按真实错误 UUID 查询保留窗口内关联录制（默认 14 天）       |
 
 上述管理查询都要求 `app_id`，返回 `Cache-Control: no-store`。请求与响应细节见 [Replay 协议](docs/replay.md)。
 
@@ -156,13 +156,13 @@ curl -X POST http://localhost:8888/api/v1/monitor \
 
 生产构建必须生成隐藏 Source Map，给 SDK 配置唯一 `release`，并在部署 JavaScript 产物前上传对应 `.map`。上传脚本读取以下环境变量：
 
-| 变量 | 用途 |
-| --- | --- |
-| `SOURCEMAP_SERVER`、`SOURCEMAP_ADMIN_TOKEN` | 接收服务地址及管理令牌 |
-| `SOURCEMAP_APP_ID`、`SOURCEMAP_RELEASE` | 与 SDK 上报事件完全一致的应用及发布标识 |
-| `SOURCEMAP_CLIENT_DIR`、`SOURCEMAP_CLIENT_BASE_URL` | 客户端构建目录及其公开资源 URL 前缀，后者以 `/` 结尾 |
-| `SOURCEMAP_SERVER_DIR` | Nuxt `.output/server` 目录；服务端产物按相对路径登记 |
-| `SOURCEMAP_PRUNE_PUBLIC` | 已不再使用；全部上传成功后自动清理客户端和服务端构建目录的 `.map` |
+| 变量                                                | 用途                                                              |
+| --------------------------------------------------- | ----------------------------------------------------------------- |
+| `SOURCEMAP_SERVER`、`SOURCEMAP_ADMIN_TOKEN`         | 接收服务地址及管理令牌                                            |
+| `SOURCEMAP_APP_ID`、`SOURCEMAP_RELEASE`             | 与 SDK 上报事件完全一致的应用及发布标识                           |
+| `SOURCEMAP_CLIENT_DIR`、`SOURCEMAP_CLIENT_BASE_URL` | 客户端构建目录及其公开资源 URL 前缀，后者以 `/` 结尾              |
+| `SOURCEMAP_SERVER_DIR`                              | Nuxt `.output/server` 目录；服务端产物按相对路径登记              |
+| `SOURCEMAP_PRUNE_PUBLIC`                            | 已不再使用；全部上传成功后自动清理客户端和服务端构建目录的 `.map` |
 
 设置客户端目录、服务端目录或两者后运行 `npm run sourcemaps:upload`。全部上传成功后命令自动清除客户端和服务端构建目录中的 `.map`；不再需要 `SOURCEMAP_PRUNE_PUBLIC`。必须仅在命令退出码为 0 后部署，失败时保留产物以便重试并阻止部署。上传接口为 `POST /api/v1/sourcemaps`，JSON 请求体包含 `app_id`、`release`、`kind`（`client` / `server`）、`artifact` 和 Source Map 对象 `map`。相同产物重复上传成功，不同内容返回 409。
 

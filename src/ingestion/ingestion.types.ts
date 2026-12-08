@@ -1,6 +1,9 @@
 /** 异步采集内部协议：缓冲信封、批次结果与依赖注入标识。 */
-import type { MonitorEventPayload, MonitorRequestMeta } from '../monitor/monitor.types';
-import type { RecordChunk } from '../records/record.protocol';
+import type {
+  MonitorEventPayload,
+  MonitorRequestMeta,
+} from "../monitor/monitor.types";
+import type { RecordChunk } from "../records/record.protocol";
 
 /** 每次接收分配独立标识；消费者重试复用该标识，SDK 重新上报则分配新标识。 */
 export type BufferedMessage = {
@@ -8,12 +11,13 @@ export type BufferedMessage = {
   id: string;
   /** 服务端接收时间，单位毫秒，也用于计算最老等待时间。 */
   receivedAt: number;
-} & (
+} &
   /** 普通事件保留入口载荷和请求上下文，由消费者完成表字段投影。 */
-  { kind: 'event'; payload: MonitorEventPayload; meta: MonitorRequestMeta }
-  /** Replay 在入口完成分片校验，消费者再计算入库变体摘要。 */
-  | { kind: 'record'; payload: RecordChunk }
-);
+  (
+    | { kind: "event"; payload: MonitorEventPayload; meta: MonitorRequestMeta }
+    /** Replay 在入口完成分片校验，消费者再计算入库变体摘要。 */
+    | { kind: "record"; payload: RecordChunk }
+  );
 
 /** 批次确认时更新的处理计数；written 包括成功执行幂等重试的消息。 */
 export interface BatchResult {
@@ -26,9 +30,9 @@ export interface BatchResult {
 }
 
 /** Bull 控制队列名称，任务不保存日志载荷。 */
-export const INGEST_QUEUE = 'monitor-ingestion';
+export const INGEST_QUEUE = "monitor-ingestion";
 /** 应用载荷缓冲使用的 Redis 长连接注入令牌。 */
-export const INGEST_REDIS = Symbol('INGEST_REDIS');
+export const INGEST_REDIS = Symbol("INGEST_REDIS");
 
 /** 一次共享消费任务的累计结果；计数只包括成功确认的批次。 */
 export interface FlushResult extends BatchResult {

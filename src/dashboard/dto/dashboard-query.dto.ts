@@ -1,5 +1,5 @@
 /** 工作台查询参数 DTO：约束应用、时间范围、类型与分页上限。 */
-import { Transform, TransformFnParams } from 'class-transformer';
+import { Transform, TransformFnParams } from "class-transformer";
 import {
   IsIn,
   IsInt,
@@ -9,9 +9,9 @@ import {
   Max,
   MaxLength,
   Min,
-} from 'class-validator';
+} from "class-validator";
 
-import { UUID_PATTERN } from '../../common/validation/patterns';
+import { UUID_PATTERN } from "../../common/validation/patterns";
 
 /**
  * 监控工作台查询参数 DTO。
@@ -20,33 +20,33 @@ import { UUID_PATTERN } from '../../common/validation/patterns';
  * 范围计算与聚合仍在 `DashboardService` 中完成。
  */
 
-const APP_ID_MESSAGE = 'app_id is required and must be at most 128 characters';
+const APP_ID_MESSAGE = "app_id is required and must be at most 128 characters";
 /** 回看范围非法时沿用既有英文协议消息。 */
-const HOURS_MESSAGE = 'hours must be 1, 6, 24, 72, or 168';
+const HOURS_MESSAGE = "hours must be 1, 6, 24, 72, or 168";
 /** 事件 UUID 非法时沿用既有英文协议消息。 */
-const EVENT_ID_MESSAGE = 'event_id must be a UUID';
+const EVENT_ID_MESSAGE = "event_id must be a UUID";
 /** 事件类型非法时的固定协议消息，不随中文注释改写。 */
 const EVENT_TYPE_MESSAGE =
-  'event_type must be one of error, stability, performance, request, resource, behavior';
+  "event_type must be one of error, stability, performance, request, resource, behavior";
 /** 关键词类型错误的协议消息。 */
-const KEYWORD_MESSAGE = 'keyword must be a string';
+const KEYWORD_MESSAGE = "keyword must be a string";
 /** 关键词超过长度上限的协议消息。 */
-const KEYWORD_LENGTH_MESSAGE = 'keyword must be at most 128 characters';
+const KEYWORD_LENGTH_MESSAGE = "keyword must be at most 128 characters";
 /** 单页大小必须在 1–100 之间。 */
-const LIMIT_MESSAGE = 'limit must be an integer between 1 and 100';
+const LIMIT_MESSAGE = "limit must be an integer between 1 and 100";
 /** 分页偏移必须在 0–100000 之间。 */
-const OFFSET_MESSAGE = 'offset must be an integer between 0 and 100000';
+const OFFSET_MESSAGE = "offset must be an integer between 0 and 100000";
 
 /** 管理端兼容的固定回看小时选项，实际范围仍会裁剪到保留期。 */
 export const DASHBOARD_HOURS = [1, 6, 24, 72, 168];
 /** 六类 SDK 事件筛选白名单，物理存储仍归入三张普通表。 */
 export const DASHBOARD_EVENT_TYPES = [
-  'error',
-  'stability',
-  'performance',
-  'request',
-  'resource',
-  'behavior',
+  "error",
+  "stability",
+  "performance",
+  "request",
+  "resource",
+  "behavior",
 ];
 
 /** 未传回看范围时默认查询最近 24 小时。 */
@@ -64,19 +64,21 @@ export const MAX_KEYWORD_LENGTH = 128;
 const toNumber =
   (fallback: number) =>
   ({ value }: TransformFnParams): unknown =>
-    value === undefined || value === null || value === '' ? fallback : Number(value);
+    value === undefined || value === null || value === ""
+      ? fallback
+      : Number(value);
 
 /** 空值与 `all` 都表示不限定类型。 */
 const toEventType = ({ value }: TransformFnParams): unknown =>
-  value === '' || value === 'all' ? undefined : value;
+  value === "" || value === "all" ? undefined : value;
 
 /** 仅裁剪字符串两端空白，其他类型交给 DTO 验证器拒绝。 */
 const toTrimmedKeyword = ({ value }: TransformFnParams): unknown =>
-  typeof value === 'string' ? value.trim() : value;
+  typeof value === "string" ? value.trim() : value;
 
 /** 将字符串 UUID 规范为小写，非字符串继续交由验证器处理。 */
 const toLowercase = ({ value }: TransformFnParams): unknown =>
-  typeof value === 'string' ? value.toLowerCase() : value;
+  typeof value === "string" ? value.toLowerCase() : value;
 
 /** 三个查询接口都需要 app_id。 */
 export class AppIdQueryDto {

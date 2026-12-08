@@ -1,8 +1,8 @@
 /** 服务基础路由：返回运行状态与四张业务表的配置。 */
-import { Controller, Get, Inject } from '@nestjs/common';
+import { Controller, Get, Inject } from "@nestjs/common";
 
-import { MONITOR_CONFIG } from './config/config.constants';
-import type { MonitorConfig } from './config/config.types';
+import { MONITOR_CONFIG } from "./config/config.constants";
+import type { MonitorConfig } from "./config/config.types";
 
 /** 根路径健康检查：返回服务标识与当前使用的 MySQL 表清单。 */
 @Controller()
@@ -14,10 +14,12 @@ export class AppController {
   health(): Record<string, unknown> {
     const { database, tables, recordTable } = this.config.mysql;
     return {
-      service: 'monitor service',
-      endpoint: 'POST /api/v1/monitor',
-      storage: 'MySQL',
-      tables: [...Object.values(tables), recordTable].map((table) => `${database}.${table}`),
+      service: "monitor service",
+      endpoint: "POST /api/v1/monitor",
+      storage: "MySQL",
+      tables: [...Object.values(tables), recordTable].map(
+        (table) => `${database}.${table}`,
+      ),
     };
   }
 }

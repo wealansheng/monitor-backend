@@ -1,14 +1,14 @@
 /** 统一初始化 HTTP 管道、中间件和异常响应，供正式启动与测试复用。 */
-import { ValidationPipe } from '@nestjs/common';
-import type { NestApplicationOptions } from '@nestjs/common';
-import type { NestExpressApplication } from '@nestjs/platform-express';
-import type { Express } from 'express';
+import { ValidationPipe } from "@nestjs/common";
+import type { NestApplicationOptions } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import type { Express } from "express";
 
-import { AllExceptionsFilter } from './common/http/all-exceptions.filter';
-import { registerRawBodyParsers } from './common/http/raw-body-parsers';
-import { validationExceptionFactory } from './common/validation/validation-errors';
-import { MONITOR_CONFIG } from './config/config.constants';
-import { MonitorConfig } from './config/config.types';
+import { AllExceptionsFilter } from "./common/http/all-exceptions.filter";
+import { registerRawBodyParsers } from "./common/http/raw-body-parsers";
+import { validationExceptionFactory } from "./common/validation/validation-errors";
+import { MONITOR_CONFIG } from "./config/config.constants";
+import { MonitorConfig } from "./config/config.types";
 
 /**
  * 关闭 Nest 内置的 body parser。
@@ -29,11 +29,13 @@ export function expressInstance(app: NestExpressApplication): Express {
  * 原始体解析器与全局管道必须在 `app.init()` 之前注册才能生效；
  * 未命中路由的响应由 Nest 内置兜底处理，文案在 `AllExceptionsFilter` 中统一。
  */
-export async function setupApp(app: NestExpressApplication): Promise<NestExpressApplication> {
+export async function setupApp(
+  app: NestExpressApplication,
+): Promise<NestExpressApplication> {
   const config = app.get<MonitorConfig>(MONITOR_CONFIG);
   const express = expressInstance(app);
 
-  express.disable('x-powered-by');
+  express.disable("x-powered-by");
   registerRawBodyParsers(express, config);
 
   app.useGlobalPipes(

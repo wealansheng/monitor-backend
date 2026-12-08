@@ -1,5 +1,5 @@
 /** 自定义真值校验装饰器：兼容 SDK 的必要字段表达方式。 */
-import { registerDecorator, ValidationOptions } from 'class-validator';
+import { registerDecorator, ValidationOptions } from "class-validator";
 
 /**
  * 校验值“为真”。
@@ -8,10 +8,12 @@ import { registerDecorator, ValidationOptions } from 'class-validator';
  * `0`、`false`、`null`、`undefined` 都视为缺失。class-validator 内置的
  * `@IsNotEmpty` 不会拒绝 `0` 和 `false`，因此这里补一个语义精确的校验器。
  */
-export function IsTruthy(validationOptions?: ValidationOptions): PropertyDecorator {
+export function IsTruthy(
+  validationOptions?: ValidationOptions,
+): PropertyDecorator {
   return (object: object, propertyName: string | symbol): void => {
     registerDecorator({
-      name: 'isTruthy',
+      name: "isTruthy",
       target: object.constructor,
       propertyName: propertyName as string,
       options: validationOptions,

@@ -13,14 +13,19 @@ export interface ErrorStackFrame {
 
 /** 验证结构化堆栈帧的字段类型与可选行列位置。 */
 export function isStackFrame(value: unknown): value is ErrorStackFrame {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const frame = value as Record<string, unknown>;
-  return ['filename', 'function_name', 'raw'].every(
-    (key) => frame[key] === undefined || typeof frame[key] === 'string',
-  ) && ['lineno', 'colno'].every(
-    (key) => frame[key] === undefined || (
-      typeof frame[key] === 'number' && Number.isSafeInteger(frame[key]) && frame[key] > 0
-    ),
+  return (
+    ["filename", "function_name", "raw"].every(
+      (key) => frame[key] === undefined || typeof frame[key] === "string",
+    ) &&
+    ["lineno", "colno"].every(
+      (key) =>
+        frame[key] === undefined ||
+        (typeof frame[key] === "number" &&
+          Number.isSafeInteger(frame[key]) &&
+          frame[key] > 0),
+    )
   );
 }
 
@@ -30,7 +35,8 @@ export function isStackFrame(value: unknown): value is ErrorStackFrame {
  */
 export function readStackFrames(value: unknown): ErrorStackFrame[] {
   try {
-    const parsed: unknown = typeof value === 'string' ? JSON.parse(value) : value;
+    const parsed: unknown =
+      typeof value === "string" ? JSON.parse(value) : value;
     return Array.isArray(parsed) && parsed.every(isStackFrame) ? parsed : [];
   } catch {
     return [];

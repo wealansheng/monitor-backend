@@ -6,12 +6,12 @@ import {
   Injectable,
   NotFoundException,
   UnauthorizedException,
-} from '@nestjs/common';
-import type { Request } from 'express';
+} from "@nestjs/common";
+import type { Request } from "express";
 
-import { matchesBearerToken } from '../common/security/bearer-token.util';
-import { MONITOR_CONFIG } from '../config/config.constants';
-import type { MonitorConfig } from '../config/config.types';
+import { matchesBearerToken } from "../common/security/bearer-token.util";
+import { MONITOR_CONFIG } from "../config/config.constants";
+import type { MonitorConfig } from "../config/config.types";
 
 /**
  * Source Map 管理接口的令牌校验。
@@ -27,12 +27,12 @@ export class SourceMapTokenGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const { token } = this.config.sourceMaps;
     if (!token) {
-      throw new NotFoundException('Not Found');
+      throw new NotFoundException("Not Found");
     }
 
     const request = context.switchToHttp().getRequest<Request>();
-    if (!matchesBearerToken(request.get('authorization'), token)) {
-      throw new UnauthorizedException('Unauthorized');
+    if (!matchesBearerToken(request.get("authorization"), token)) {
+      throw new UnauthorizedException("Unauthorized");
     }
     return true;
   }

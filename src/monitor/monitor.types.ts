@@ -1,14 +1,9 @@
 /** SDK 上报协议使用的事件、请求元数据与校验结果类型。 */
-import { TableCategory } from '../config/config.types';
+import { TableCategory } from "../config/config.types";
 
 /** 上报协议中允许的六类事件。 */
 export type EventType =
-  | 'performance'
-  | 'request'
-  | 'resource'
-  | 'error'
-  | 'stability'
-  | 'behavior';
+  "performance" | "request" | "resource" | "error" | "stability" | "behavior";
 
 /** 展开信封与字段别名之后的事件负载。 */
 export type MonitorEventPayload = Record<string, unknown>;

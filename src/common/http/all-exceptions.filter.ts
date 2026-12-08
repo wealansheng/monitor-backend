@@ -5,8 +5,8 @@ import {
   ExceptionFilter,
   HttpException,
   Logger,
-} from '@nestjs/common';
-import type { Response } from 'express';
+} from "@nestjs/common";
+import type { Response } from "express";
 
 /** body-parser 抛出的错误形状。 */
 interface BodyParserError {
@@ -38,7 +38,7 @@ const UNMATCHED_ROUTE_PATTERN = /^Cannot [A-Z]+ \//;
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
-  private readonly logger = new Logger('MonitorException');
+  private readonly logger = new Logger("MonitorException");
 
   /** 将异常转为统一 JSON 响应，保留适当状态码并记录服务端故障。 */
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -46,11 +46,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const resolved = this.resolve(exception);
 
     if (resolved.unexpected) {
-      const error = exception instanceof Error ? exception : new Error(String(exception));
+      const error =
+        exception instanceof Error ? exception : new Error(String(exception));
       this.logger.error(`请求处理失败: ${error.message}`, error.stack);
     }
 
-    response.status(resolved.status).json({ ok: false, error: resolved.message });
+    response
+      .status(resolved.status)
+      .json({ ok: false, error: resolved.message });
   }
 
   /** 区分框架 HTTP 异常与未知异常，提取面向客户端的错误信息。 */
@@ -61,28 +64,35 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return {
         status,
         // 未命中路由时保持与旧实现一致的文案。
-        message: status === 404 && UNMATCHED_ROUTE_PATTERN.test(message) ? 'Not Found' : message,
+        message:
+          status === 404 && UNMATCHED_ROUTE_PATTERN.test(message)
+            ? "Not Found"
+            : message,
         unexpected: status >= 500,
       };
     }
 
     const error = exception as BodyParserError | null | undefined;
-    if (error?.type === 'entity.too.large') {
-      return { status: 413, message: 'Payload too large', unexpected: false };
+    if (error?.type === "entity.too.large") {
+      return { status: 413, message: "Payload too large", unexpected: false };
     }
 
     const status = this.statusOf(error);
     if (status < 500) {
-      return { status, message: error?.message || 'Bad Request', unexpected: false };
+      return {
+        status,
+        message: error?.message || "Bad Request",
+        unexpected: false,
+      };
     }
 
-    return { status: 500, message: 'Internal Server Error', unexpected: true };
+    return { status: 500, message: "Internal Server Error", unexpected: true };
   }
 
   /** 从解析器或 HTTP 异常中取得有效状态码，其他情况回退为服务器错误。 */
   private statusOf(error: BodyParserError | null | undefined): number {
-    if (typeof error?.statusCode === 'number') return error.statusCode;
-    if (typeof error?.status === 'number') return error.status;
+    if (typeof error?.statusCode === "number") return error.statusCode;
+    if (typeof error?.status === "number") return error.status;
     return 500;
   }
 
@@ -90,11 +100,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
   private messageOf(exception: HttpException): string {
     const payload = exception.getResponse();
 
-    if (typeof payload === 'string') return payload;
+    if (typeof payload === "string") return payload;
 
     const message = (payload as { message?: unknown } | null)?.message;
     if (Array.isArray(message)) return String(message[0] ?? exception.message);
-    if (typeof message === 'string') return message;
+    if (typeof message === "string") return message;
 
     return exception.message;
   }

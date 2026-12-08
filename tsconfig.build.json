@@ -14,5 +14,11 @@
   // 只编译服务端源码。
   "include": ["src/**/*.ts"],
   // 测试、依赖与已有产物均不进入发布目录。
-  "exclude": ["node_modules", "dist", "test", "**/*.spec.ts", "**/*.e2e-spec.ts"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "test",
+    "**/*.spec.ts",
+    "**/*.e2e-spec.ts"
+  ]
 }

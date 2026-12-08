@@ -1,15 +1,15 @@
 /** 按路由安装原始请求体解析器，分别限制事件、Replay 与 Source Map 大小。 */
-import { raw } from 'express';
-import type { Express, Request, RequestHandler } from 'express';
+import { raw } from "express";
+import type { Express, Request, RequestHandler } from "express";
 
-import { MonitorConfig } from '../../config/config.types';
+import { MonitorConfig } from "../../config/config.types";
 
 /** Source Map 上传接口路径，与 `SourceMapController` 保持一致。 */
-export const SOURCE_MAP_UPLOAD_PATH = '/api/v1/sourcemaps';
+export const SOURCE_MAP_UPLOAD_PATH = "/api/v1/sourcemaps";
 
 /** 规范化请求路径，确保路由判断不受结尾斜杠影响。 */
 function normalizePath(path: string): string {
-  return path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+  return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 }
 
 /**
@@ -17,7 +17,10 @@ function normalizePath(path: string): string {
  * 旧实现通过“先挂载 sourcemap 路由”来实现同样的隔离效果。
  */
 function isSourceMapUpload(request: Request): boolean {
-  return request.method === 'POST' && normalizePath(request.path) === SOURCE_MAP_UPLOAD_PATH;
+  return (
+    request.method === "POST" &&
+    normalizePath(request.path) === SOURCE_MAP_UPLOAD_PATH
+  );
 }
 
 /**
@@ -34,14 +37,21 @@ function isSourceMapUpload(request: Request): boolean {
  * 顺序必须严格先于所有路由（Nest 的 `forRoutes('*')` 在 Express 5 下会生成
  * 非法的 `/*` 路径），且这里需要按路径与方法精确隔离，保持既有行为不变。
  */
-export function registerRawBodyParsers(expressApp: Express, config: MonitorConfig): void {
+export function registerRawBodyParsers(
+  expressApp: Express,
+  config: MonitorConfig,
+): void {
   // Replay 先安装专用解析器，防止被普通事件的较大请求上限覆盖。
-  const isRecordUpload = (request: Request): boolean => request.method === 'POST' && normalizePath(request.path) === '/api/v1/records';
-  const recordParser = raw({ type: () => true, limit: '512kb' });
-  expressApp.use((request, response, next) => isRecordUpload(request) ? recordParser(request, response, next) : next());
+  const isRecordUpload = (request: Request): boolean =>
+    request.method === "POST" &&
+    normalizePath(request.path) === "/api/v1/records";
+  const recordParser = raw({ type: () => true, limit: "512kb" });
+  expressApp.use((request, response, next) =>
+    isRecordUpload(request) ? recordParser(request, response, next) : next(),
+  );
   // Source Map 只接受 JSON；普通采集允许 SDK 使用不同 Content-Type。
   const sourceMapParser = raw({
-    type: 'application/json',
+    type: "application/json",
     limit: config.sourceMaps.maxBodySize,
   });
   const bodyParser: RequestHandler = raw({

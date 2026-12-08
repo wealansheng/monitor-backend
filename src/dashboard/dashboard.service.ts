@@ -1,10 +1,10 @@
 /** 工作台业务层：限制查询时间范围，并将聚合结果整理为现有响应协议。 */
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { MONITOR_CONFIG } from '../config/config.constants';
-import type { MonitorConfig } from '../config/config.types';
-import { boundedRange } from '../database/retention';
+import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { MONITOR_CONFIG } from "../config/config.constants";
+import type { MonitorConfig } from "../config/config.types";
+import { boundedRange } from "../database/retention";
 
-import { EventRow, MonitorRepository } from '../database/monitor.repository';
+import { EventRow, MonitorRepository } from "../database/monitor.repository";
 
 /** 一小时对应的毫秒数，用于回看窗口与趋势桶宽。 */
 const HOUR_IN_MS = 60 * 60 * 1000;
@@ -15,9 +15,12 @@ function number(value: unknown): number {
 }
 
 /** 计算工作台查询范围，并裁剪到配置的保留窗口以内。 */
-function rangeOf(rangeHours: number, days: number): { from: number; to: number } {
+function rangeOf(
+  rangeHours: number,
+  days: number,
+): { from: number; to: number } {
   const to = Date.now();
-  return boundedRange(days,to - rangeHours * HOUR_IN_MS,to,to);
+  return boundedRange(days, to - rangeHours * HOUR_IN_MS, to, to);
 }
 
 /** 工作台概览查询的内部参数形状。 */
@@ -92,8 +95,10 @@ export interface EventsResult {
  */
 @Injectable()
 export class DashboardService {
-  constructor(private readonly repository: MonitorRepository,
-    @Inject(MONITOR_CONFIG) private readonly config: MonitorConfig) {}
+  constructor(
+    private readonly repository: MonitorRepository,
+    @Inject(MONITOR_CONFIG) private readonly config: MonitorConfig,
+  ) {}
 
   /** 将 Repository 的应用汇总整理为工作台响应。 */
   async apps(): Promise<{ apps: Record<string, unknown>[] }> {
@@ -158,7 +163,7 @@ export class DashboardService {
       from,
       to,
       hours,
-      eventType: eventType ?? 'all',
+      eventType: eventType ?? "all",
       keyword,
       limit,
       offset,
@@ -175,9 +180,13 @@ export class DashboardService {
     category: string;
     event: Record<string, unknown>;
   }> {
-    const found = await this.repository.findDashboardEvent({ appId, eventId, eventType });
+    const found = await this.repository.findDashboardEvent({
+      appId,
+      eventId,
+      eventType,
+    });
     if (!found) {
-      throw new NotFoundException('event not found');
+      throw new NotFoundException("event not found");
     }
 
     return {

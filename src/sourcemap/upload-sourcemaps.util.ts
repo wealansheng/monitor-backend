@@ -1,8 +1,8 @@
 /** Source Map 上传工具：扫描构建目录、组装请求并在成功后按需删除文件。 */
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
 
-import { SourceMapKind } from './sourcemap.util';
+import { SourceMapKind } from "./sourcemap.util";
 
 /** 与构建产物同名的 Source Map 文件。 */
 const SOURCE_MAP_FILE_PATTERN = /\.(?:js|mjs|cjs)\.map$/i;
@@ -25,7 +25,7 @@ export async function prunePublicMaps(directory: string): Promise<void> {
     const filename = path.join(directory, entry.name);
     if (entry.isDirectory()) {
       await prunePublicMaps(filename);
-    } else if (entry.isFile() && entry.name.endsWith('.map')) {
+    } else if (entry.isFile() && entry.name.endsWith(".map")) {
       await fs.unlink(filename);
     }
   }
@@ -54,8 +54,8 @@ export async function uploadDirectory({
   release,
   token,
 }: UploadDirectoryOptions): Promise<number> {
-  if (kind === 'client' && !baseUrl) {
-    throw new Error('baseUrl is required to register client artifacts');
+  if (kind === "client" && !baseUrl) {
+    throw new Error("baseUrl is required to register client artifacts");
   }
 
   let count = 0;
@@ -63,14 +63,18 @@ export async function uploadDirectory({
   for await (const filename of findMaps(directory)) {
     const relative = path
       .relative(directory, filename)
-      .replaceAll('\\', '/')
-      .replace(/\.map$/i, '');
-    const artifact = kind === 'client' ? new URL(relative, baseUrl).href : relative;
-    const map = JSON.parse(await fs.readFile(filename, 'utf8'));
+      .replaceAll("\\", "/")
+      .replace(/\.map$/i, "");
+    const artifact =
+      kind === "client" ? new URL(relative, baseUrl).href : relative;
+    const map = JSON.parse(await fs.readFile(filename, "utf8"));
 
-    const response = await fetch(new URL('/api/v1/sourcemaps', endpoint), {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    const response = await fetch(new URL("/api/v1/sourcemaps", endpoint), {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
       body: JSON.stringify({ app_id: appId, release, kind, artifact, map }),
     });
 

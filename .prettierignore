@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+coverage/
+.vlint/
+package-lock.json
+pnpm-lock.yaml
+**/test/**
+**/tests/**
+**/__tests__/**
+**/e2e/**
+**/*.test.*
+**/*.spec.*
+**/*.e2e-spec.*

@@ -1,9 +1,9 @@
 /** 全局配置模块：读取根目录 .env，生成经过校验的运行配置。 */
-import { Global, Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { Global, Module } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
 
-import { MONITOR_CONFIG } from './config.constants';
-import { ENV_FILE_PATH, monitorConfiguration } from './configuration';
+import { MONITOR_CONFIG } from "./config.constants";
+import { ENV_FILE_PATH, monitorConfiguration } from "./configuration";
 
 /**
  * 全局配置模块。
